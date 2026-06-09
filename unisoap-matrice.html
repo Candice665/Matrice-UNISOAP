@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Matrice de priorisation — UNISOAP</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F9F8F5;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.09);
+    --text: #1A1A18;
+    --muted: #6B6A65;
+    --purple: #534AB7;
+    --teal: #0F6E56;
+    --amber: #BA7517;
+    --gray: #888780;
+    --green-bg: rgba(59,109,17,0.06);
+    --blue-bg: rgba(24,95,165,0.06);
+    --orange-bg: rgba(186,117,23,0.06);
+    --gray-bg: rgba(136,135,128,0.06);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--text);
+    text-transform: uppercase;
+  }
+
+  .tagline {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 720px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  /* LEFT PANEL */
+  .panel {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 14px 16px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .btn-add {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--purple);
+    background: none;
+    border: 0.5px solid var(--purple);
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-add:hover { background: rgba(83,74,183,0.07); }
+
+  .projects-list { max-height: calc(100vh - 180px); overflow-y: auto; }
+
+  .proj-item {
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--border);
+    transition: background 0.1s;
+  }
+  .proj-item:last-child { border-bottom: none; }
+  .proj-item:hover { background: #FAFAF8; }
+
+  .proj-row1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .color-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .proj-name-input {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    background: transparent;
+    border: none;
+    outline: none;
+    min-width: 0;
+  }
+  .proj-name-input:focus {
+    background: #F4F3EF;
+    border-radius: 4px;
+    padding: 2px 4px;
+    margin: -2px -4px;
+  }
+
+  .btn-del {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1;
+    padding: 0;
+    opacity: 0.5;
+    transition: opacity 0.15s;
+  }
+  .btn-del:hover { opacity: 1; color: #A32D2D; }
+
+  .slider-group { display: flex; flex-direction: column; gap: 6px; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .slider-label {
+    font-size: 11px;
+    color: var(--muted);
+    width: 50px;
+    flex-shrink: 0;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    height: 3px;
+    accent-color: var(--purple);
+    cursor: pointer;
+  }
+
+  .slider-val {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text);
+    width: 14px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .obj-select {
+    margin-top: 8px;
+    width: 100%;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    cursor: pointer;
+    outline: none;
+  }
+  .obj-select:focus { border-color: var(--purple); }
+
+  /* RIGHT PANEL — chart */
+  .chart-panel {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .chart-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chart-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .leg-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .chart-container {
+    position: relative;
+    width: 100%;
+    height: 420px;
+  }
+
+  .quadrant-labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .ql {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.45;
+  }
+
+  .scores-table {
+    margin-top: 20px;
+    border-top: 0.5px solid var(--border);
+    padding-top: 16px;
+  }
+
+  .scores-title {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .score-row:last-child { border-bottom: none; }
+
+  .score-rank {
+    font-size: 11px;
+    color: var(--muted);
+    width: 16px;
+    flex-shrink: 0;
+  }
+
+  .score-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .score-name {
+    flex: 1;
+    font-size: 12px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .score-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 100px;
+    flex-shrink: 0;
+  }
+
+  .score-high { background: #EAF3DE; color: #27500A; }
+  .score-med  { background: #FAEEDA; color: #633806; }
+  .score-low  { background: #FCEBEB; color: #791F1F; }
+
+  .score-bar-bg {
+    width: 60px;
+    height: 4px;
+    background: #EEECEA;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .score-bar-fill {
+    height: 4px;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">UNISOAP</span>
+  <span class="tagline">Matrice de priorisation des projets</span>
+</header>
+
+<div class="main">
+  <!-- LEFT: project list -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Projets</span>
+      <button class="btn-add" id="addBtn">+ Ajouter</button>
+    </div>
+    <div class="projects-list" id="projectsList"></div>
+  </div>
+
+  <!-- RIGHT: chart + scores -->
+  <div class="chart-panel">
+    <div class="chart-top">
+      <span class="chart-title">Impact vs effort</span>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="chart-container">
+      <canvas id="matrix" role="img" aria-label="Matrice bulle impact vs effort des projets UNISOAP"></canvas>
+      <div class="quadrant-labels">
+        <span class="ql" style="top:8px;left:8px;color:#3B6D11">⬆ Prioritaires</span>
+        <span class="ql" style="top:8px;right:8px;color:#185FA5;text-align:right">Grands projets ⬆</span>
+        <span class="ql" style="bottom:8px;left:8px;color:#888780">À écarter</span>
+        <span class="ql" style="bottom:8px;right:8px;color:#BA7517;text-align:right">À planifier</span>
+      </div>
+    </div>
+
+    <div class="scores-table">
+      <div class="scores-title">Classement par score</div>
+      <div id="scoresList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = {
+  'Mécénat': '#534AB7',
+  'Nouveaux hôtels': '#0F6E56',
+  'Produits & distribution': '#BA7517',
+  'Autre': '#888780'
+};
+
+let projects = [
+  { id: 1, name: 'Campagne mécénat digitale', impact: 5, effort: 2, obj: 'Mécénat' },
+  { id: 2, name: 'Référencement hôtels', impact: 4, effort: 3, obj: 'Nouveaux hôtels' },
+  { id: 3, name: 'Catalogue produits', impact: 4, effort: 5, obj: 'Produits & distribution' },
+  { id: 4, name: 'Événement partenaires', impact: 3, effort: 4, obj: 'Autre' },
+];
+
+let nextId = 5;
+let chart;
+
+function score(p) {
+  return Math.round((p.impact / ((p.effort) || 1)) * 10) / 10;
+}
+
+function buildList() {
+  const cont = document.getElementById('projectsList');
+  cont.innerHTML = '';
+  projects.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'proj-item';
+    div.innerHTML = `
+      <div class="proj-row1">
+        <div class="color-dot" style="background:${COLORS[p.obj]}"></div>
+        <input class="proj-name-input" value="${p.name}" data-id="${p.id}" data-field="name" />
+        <button class="btn-del" data-del="${p.id}" aria-label="Supprimer">×</button>
+      </div>
+      <div class="slider-group">
+        <div class="slider-row">
+          <span class="slider-label">Impact</span>
+          <input type="range" min="1" max="5" step="1" value="${p.impact}" data-id="${p.id}" data-field="impact" />
+          <span class="slider-val" id="iv${p.id}">${p.impact}</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">Effort</span>
+          <input type="range" min="1" max="5" step="1" value="${p.effort}" data-id="${p.id}" data-field="effort" />
+          <span class="slider-val" id="ev${p.id}">${p.effort}</span>
+        </div>
+      </div>
+      <select class="obj-select" data-id="${p.id}" data-field="obj">
+        ${Object.keys(COLORS).map(k => `<option ${p.obj === k ? 'selected' : ''}>${k}</option>`).join('')}
+      </select>
+    `;
+    cont.appendChild(div);
+  });
+}
+
+function buildLegend() {
+  const cont = document.getElementById('legend');
+  cont.innerHTML = Object.entries(COLORS).map(([k, c]) =>
+    `<div class="leg-item"><div class="leg-dot" style="background:${c}"></div>${k}</div>`
+  ).join('');
+}
+
+function buildScores() {
+  const sorted = [...projects].sort((a, b) => score(b) - score(a));
+  const maxScore = score(sorted[0]) || 1;
+  const cont = document.getElementById('scoresList');
+  cont.innerHTML = sorted.map((p, i) => {
+    const s = score(p);
+    const pct = Math.round((s / maxScore) * 100);
+    const cls = s >= 1.5 ? 'score-high' : s >= 1 ? 'score-med' : 'score-low';
+    return `
+      <div class="score-row">
+        <span class="score-rank">${i + 1}</span>
+        <div class="score-dot" style="background:${COLORS[p.obj]}"></div>
+        <span class="score-name">${p.name}</span>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:${pct}%;background:${COLORS[p.obj]}"></div></div>
+        <span class="score-badge ${cls}">${s}</span>
+      </div>`;
+  }).join('');
+}
+
+function updateChart() {
+  const datasets = projects.map(p => ({
+    label: p.name,
+    data: [{ x: p.effort, y: p.impact }],
+    backgroundColor: COLORS[p.obj] + 'BB',
+    borderColor: COLORS[p.obj],
+    borderWidth: 1.5,
+    pointRadius: 18,
+    pointHoverRadius: 20
+  }));
+
+  if (chart) {
+    chart.data.datasets = datasets;
+    chart.update('active');
+    return;
+  }
+
+  chart = new Chart(document.getElementById('matrix'), {
+    type: 'bubble',
+    data: { datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 300 },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}  |  Impact: ${ctx.parsed.y}  Effort: ${ctx.parsed.x}  Score: ${score(projects.find(p => p.name === ctx.dataset.label) || { impact: ctx.parsed.y, effort: ctx.parsed.x })}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          min: 0, max: 6,
+          title: { display: true, text: 'Effort (temps + budget) →', font: { size: 11 }, color: '#888780' },
+          ticks: { stepSize: 1, callback: v => v >= 1 && v <= 5 ? v : '', color: '#888780', font: { size: 11 } },
+          grid: { color: 'rgba(0,0,0,0.05)' },
+          border: { color: 'rgba(0,0,0,0.1)' }
+        },
+        y: {
+          min: 0, max: 6,
+          title: { display: true, text: '← Impact sur les objectifs', font: { size: 11 }, color: '#888780' },
+          ticks: { stepSize: 1, callback: v => v >= 1 && v <= 5 ? v : '', color: '#888780', font: { size: 11 } },
+          grid: { color: 'rgba(0,0,0,0.05)' },
+          border: { color: 'rgba(0,0,0,0.1)' }
+        }
+      },
+      layout: { padding: { top: 28, right: 28, bottom: 8, left: 8 } }
+    },
+    plugins: [{
+      id: 'quads',
+      beforeDraw(c) {
+        const { ctx, chartArea: { left, right, top, bottom } } = c;
+        const mx = c.scales.x.getPixelForValue(3);
+        const my = c.scales.y.getPixelForValue(3);
+        ctx.save();
+        [[left, top, mx - left, my - top, 'rgba(59,109,17,0.06)'],
+         [mx, top, right - mx, my - top, 'rgba(24,95,165,0.06)'],
+         [left, my, mx - left, bottom - my, 'rgba(136,135,128,0.06)'],
+         [mx, my, right - mx, bottom - my, 'rgba(186,117,23,0.06)']
+        ].forEach(([x, y, w, h, fill]) => { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); });
+        ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(mx, top); ctx.lineTo(mx, bottom); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(left, my); ctx.lineTo(right, my); ctx.stroke();
+        ctx.restore();
+      },
+      afterDraw(c) {
+        const { ctx } = c;
+        c.data.datasets.forEach((ds, i) => {
+          const meta = c.getDatasetMeta(i);
+          if (!meta.hidden && meta.data[0]) {
+            const pt = meta.data[0];
+            const name = ds.label.length > 14 ? ds.label.slice(0, 13) + '…' : ds.label;
+            ctx.save();
+            ctx.font = '500 10px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#fff';
+            ctx.fillText(name, pt.x, pt.y);
+            ctx.restore();
+          }
+        });
+      }
+    }]
+  });
+}
+
+function refresh() {
+  buildList();
+  updateChart();
+  buildScores();
+}
+
+document.getElementById('projectsList').addEventListener('input', e => {
+  const id = +e.target.dataset.id;
+  const field = e.target.dataset.field;
+  const p = projects.find(x => x.id === id);
+  if (!p) return;
+  if (field === 'impact') { p.impact = +e.target.value; document.getElementById('iv' + id).textContent = e.target.value; }
+  if (field === 'effort') { p.effort = +e.target.value; document.getElementById('ev' + id).textContent = e.target.value; }
+  if (field === 'name') p.name = e.target.value;
+  updateChart();
+  buildScores();
+});
+
+document.getElementById('projectsList').addEventListener('change', e => {
+  const id = +e.target.dataset.id;
+  const p = projects.find(x => x.id === id);
+  if (!p) return;
+  if (e.target.dataset.field === 'obj') {
+    p.obj = e.target.value;
+    refresh();
+  }
+});
+
+document.getElementById('projectsList').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    projects = projects.filter(p => p.id !== +del.dataset.del);
+    refresh();
+  }
+});
+
+document.getElementById('addBtn').addEventListener('click', () => {
+  projects.push({ id: nextId++, name: 'Nouveau projet', impact: 3, effort: 3, obj: 'Autre' });
+  refresh();
+  setTimeout(() => {
+    const list = document.getElementById('projectsList');
+    list.scrollTop = list.scrollHeight;
+  }, 50);
+});
+
+buildLegend();
+refresh();
+</script>
+</body>
+</html>
